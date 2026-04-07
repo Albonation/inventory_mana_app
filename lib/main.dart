@@ -58,19 +58,30 @@ class HomePage extends StatelessWidget {
               children: [
                 TextField(
                   controller: nameController,
-                  decoration: const InputDecoration(labelText: 'Item Name'),
+                  decoration: const InputDecoration(
+                    labelText: 'Item Name',
+                    hintText: 'Enter item name',
+                  ),
                 ),
+                const SizedBox(height: 12),
                 TextField(
                   controller: quantityController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Quantity'),
+                  decoration: const InputDecoration(
+                    labelText: 'Quantity',
+                    hintText: 'Enter quantity',
+                  ),
                 ),
+                const SizedBox(height: 12),
                 TextField(
                   controller: priceController,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: const InputDecoration(labelText: 'Price'),
+                  decoration: const InputDecoration(
+                    labelText: 'Price',
+                    hintText: 'Enter price',
+                  ),
                 ),
               ],
             ),
@@ -82,17 +93,79 @@ class HomePage extends StatelessWidget {
             ),
             ElevatedButton(
               onPressed: () async {
+                final name = nameController.text.trim();
+                final quantityText = quantityController.text.trim();
+                final priceText = priceController.text.trim();
+
+                final quantity = int.tryParse(quantityText);
+                final price = double.tryParse(priceText);
+
+                if (name.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Item name cannot be empty.'),
+                    ),
+                  );
+                  return;
+                }
+
+                if (quantityText.isEmpty || quantity == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Enter a valid whole number for quantity.'),
+                    ),
+                  );
+                  return;
+                }
+
+                if (quantity < 0) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Quantity cannot be negative.'),
+                    ),
+                  );
+                  return;
+                }
+
+                if (priceText.isEmpty || price == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Enter a valid number for price.'),
+                    ),
+                  );
+                  return;
+                }
+
+                if (price < 0) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Price cannot be negative.'),
+                    ),
+                  );
+                  return;
+                }
+
                 final item = Item(
                   id: existingItem?.id,
-                  name: nameController.text.trim(),
-                  quantity: int.tryParse(quantityController.text.trim()) ?? 0,
-                  price: double.tryParse(priceController.text.trim()) ?? 0,
+                  name: name,
+                  quantity: quantity,
+                  price: price,
                 );
 
                 if (existingItem == null) {
                   await itemService.addItem(item);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Item added')),
+                    );
+                  }
                 } else {
                   await itemService.updateItem(item);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Item updated')),
+                    );
+                  }
                 }
 
                 if (dialogContext.mounted) {
@@ -136,7 +209,13 @@ class HomePage extends StatelessWidget {
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return const Center(
-              child: Text('Something went wrong while loading items.'),
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                  'Something went wrong while loading items.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
             );
           }
 
@@ -150,7 +229,13 @@ class HomePage extends StatelessWidget {
 
           if (items.isEmpty) {
             return const Center(
-              child: Text('No items yet. Add your first inventory item.'),
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                  'No items yet. Add your first inventory item.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
             );
           }
 
