@@ -32,6 +32,81 @@ class MyApp extends StatelessWidget {
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
+  Future<void> _showItemForm(
+      BuildContext context,
+      ItemService itemService, {
+        Item? existingItem,
+      }) async {
+    final nameController = TextEditingController(
+      text: existingItem?.name ?? '',
+    );
+    final quantityController = TextEditingController(
+      text: existingItem?.quantity.toString() ?? '',
+    );
+    final priceController = TextEditingController(
+      text: existingItem?.price.toString() ?? '',
+    );
+
+    await showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(existingItem == null ? 'Add Item' : 'Edit Item'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(labelText: 'Item Name'),
+                ),
+                TextField(
+                  controller: quantityController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Quantity'),
+                ),
+                TextField(
+                  controller: priceController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(labelText: 'Price'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final item = Item(
+                  id: existingItem?.id,
+                  name: nameController.text.trim(),
+                  quantity: int.tryParse(quantityController.text.trim()) ?? 0,
+                  price: double.tryParse(priceController.text.trim()) ?? 0,
+                );
+
+                if (existingItem == null) {
+                  await itemService.addItem(item);
+                } else {
+                  await itemService.updateItem(item);
+                }
+
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext);
+                }
+              },
+              child: Text(existingItem == null ? 'Add' : 'Update'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final itemService = ItemService();
@@ -78,11 +153,23 @@ class HomePage extends StatelessWidget {
                   subtitle: Text(
                     'Qty: ${item.quantity}   Price: \$${item.price.toStringAsFixed(2)}',
                   ),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.edit),
+                    onPressed: () => _showItemForm(
+                      context,
+                      itemService,
+                      existingItem: item,
+                    ),
+                  ),
                 ),
               );
             },
           );
         },
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _showItemForm(context, itemService),
+        child: const Icon(Icons.add),
       ),
     );
   }
