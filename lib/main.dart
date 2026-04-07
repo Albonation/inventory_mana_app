@@ -107,6 +107,22 @@ class HomePage extends StatelessWidget {
     );
   }
 
+  Future<void> _deleteItem(
+      BuildContext context,
+      ItemService itemService,
+      String id,
+      ) async {
+    await itemService.deleteItem(id);
+
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Item deleted'),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final itemService = ItemService();
@@ -153,13 +169,26 @@ class HomePage extends StatelessWidget {
                   subtitle: Text(
                     'Qty: ${item.quantity}   Price: \$${item.price.toStringAsFixed(2)}',
                   ),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.edit),
-                    onPressed: () => _showItemForm(
-                      context,
-                      itemService,
-                      existingItem: item,
-                    ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.edit),
+                        onPressed: () => _showItemForm(
+                          context,
+                          itemService,
+                          existingItem: item,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete),
+                        onPressed: () => _deleteItem(
+                          context,
+                          itemService,
+                          item.id!,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               );
