@@ -6,9 +6,7 @@ import 'services/item_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(const MyApp());
 }
 
@@ -20,10 +18,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Inventory Manager',
-      theme: ThemeData(
-        colorSchemeSeed: Colors.blue,
-        useMaterial3: true,
-      ),
+      theme: ThemeData(colorSchemeSeed: Colors.blue, useMaterial3: true),
       home: const HomePage(),
     );
   }
@@ -60,10 +55,10 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _showItemForm(
-      BuildContext context,
-      ItemService itemService, {
-        Item? existingItem,
-      }) async {
+    BuildContext context,
+    ItemService itemService, {
+    Item? existingItem,
+  }) async {
     _prepareFormControllers(existingItem);
 
     await showDialog(
@@ -121,9 +116,7 @@ class _HomePageState extends State<HomePage> {
 
                 if (name.isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Item name cannot be empty.'),
-                    ),
+                    const SnackBar(content: Text('Item name cannot be empty.')),
                   );
                   return;
                 }
@@ -157,9 +150,7 @@ class _HomePageState extends State<HomePage> {
 
                 if (price < 0) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Price cannot be negative.'),
-                    ),
+                    const SnackBar(content: Text('Price cannot be negative.')),
                   );
                   return;
                 }
@@ -174,9 +165,9 @@ class _HomePageState extends State<HomePage> {
                 if (existingItem == null) {
                   await itemService.addItem(item);
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Item added')),
-                    );
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(const SnackBar(content: Text('Item added')));
                   }
                 } else {
                   await itemService.updateItem(item);
@@ -200,18 +191,16 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _deleteItem(
-      BuildContext context,
-      ItemService itemService,
-      String id,
-      ) async {
+    BuildContext context,
+    ItemService itemService,
+    String id,
+  ) async {
     await itemService.deleteItem(id);
 
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Item deleted'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Item deleted')));
     }
   }
 
@@ -220,9 +209,7 @@ class _HomePageState extends State<HomePage> {
     final itemService = ItemService();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Inventory Manager'),
-      ),
+      appBar: AppBar(title: const Text('Inventory Manager')),
       body: Column(
         children: [
           Padding(
@@ -257,9 +244,7 @@ class _HomePageState extends State<HomePage> {
                 }
 
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(
-                    child: CircularProgressIndicator(),
-                  );
+                  return const Center(child: CircularProgressIndicator());
                 }
 
                 final searchText = _searchController.text.trim().toLowerCase();
@@ -300,9 +285,9 @@ class _HomePageState extends State<HomePage> {
                         ),
                         leading: isLowStock
                             ? const Icon(
-                          Icons.warning_amber_rounded,
-                          color: Colors.orange,
-                        )
+                                Icons.warning_amber_rounded,
+                                color: Colors.orange,
+                              )
                             : null,
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -317,11 +302,8 @@ class _HomePageState extends State<HomePage> {
                             ),
                             IconButton(
                               icon: const Icon(Icons.delete),
-                              onPressed: () => _deleteItem(
-                                context,
-                                itemService,
-                                item.id!,
-                              ),
+                              onPressed: () =>
+                                  _deleteItem(context, itemService, item.id!),
                             ),
                           ],
                         ),

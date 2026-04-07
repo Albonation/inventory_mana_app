@@ -4,7 +4,6 @@ class Item {
   final int quantity;
   final double price;
 
-
   Item({
     this.id,
     required this.name,
@@ -13,11 +12,7 @@ class Item {
   });
 
   Map<String, dynamic> toMap() {
-    return {
-      'name': name,
-      'quantity': quantity,
-      'price': price,
-    };
+    return {'name': name, 'quantity': quantity, 'price': price};
   }
 
   factory Item.fromMap(String id, Map<String, dynamic> map) {
