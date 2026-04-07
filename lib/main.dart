@@ -29,23 +29,42 @@ class MyApp extends StatelessWidget {
   }
 }
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final int _lowStockThreshold = 5;
+
+  final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _quantityController = TextEditingController();
+  final TextEditingController _priceController = TextEditingController();
+
+  void _prepareFormControllers([Item? existingItem]) {
+    _nameController.text = existingItem?.name ?? '';
+    _quantityController.text = existingItem?.quantity.toString() ?? '';
+    _priceController.text = existingItem?.price.toString() ?? '';
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _nameController.dispose();
+    _quantityController.dispose();
+    _priceController.dispose();
+    super.dispose();
+  }
 
   Future<void> _showItemForm(
       BuildContext context,
       ItemService itemService, {
         Item? existingItem,
       }) async {
-    final nameController = TextEditingController(
-      text: existingItem?.name ?? '',
-    );
-    final quantityController = TextEditingController(
-      text: existingItem?.quantity.toString() ?? '',
-    );
-    final priceController = TextEditingController(
-      text: existingItem?.price.toString() ?? '',
-    );
+    _prepareFormControllers(existingItem);
 
     await showDialog(
       context: context,
@@ -57,7 +76,7 @@ class HomePage extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
-                  controller: nameController,
+                  controller: _nameController,
                   decoration: const InputDecoration(
                     labelText: 'Item Name',
                     hintText: 'Enter item name',
@@ -65,7 +84,7 @@ class HomePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 TextField(
-                  controller: quantityController,
+                  controller: _quantityController,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                     labelText: 'Quantity',
@@ -74,7 +93,7 @@ class HomePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 TextField(
-                  controller: priceController,
+                  controller: _priceController,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
@@ -93,9 +112,9 @@ class HomePage extends StatelessWidget {
             ),
             ElevatedButton(
               onPressed: () async {
-                final name = nameController.text.trim();
-                final quantityText = quantityController.text.trim();
-                final priceText = priceController.text.trim();
+                final name = _nameController.text.trim();
+                final quantityText = _quantityController.text.trim();
+                final priceText = _priceController.text.trim();
 
                 final quantity = int.tryParse(quantityText);
                 final price = double.tryParse(priceText);
@@ -204,82 +223,116 @@ class HomePage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Inventory Manager'),
       ),
-      body: StreamBuilder<List<Item>>(
-        stream: itemService.streamItems(),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                  'Something went wrong while loading items.',
-                  textAlign: TextAlign.center,
-                ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+            child: TextField(
+              controller: _searchController,
+              decoration: const InputDecoration(
+                labelText: 'Search items',
+                hintText: 'Search by item name',
+                prefixIcon: Icon(Icons.search),
+                border: OutlineInputBorder(),
               ),
-            );
-          }
+              onChanged: (_) {
+                setState(() {});
+              },
+            ),
+          ),
+          Expanded(
+            child: StreamBuilder<List<Item>>(
+              stream: itemService.streamItems(),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text(
+                        'Something went wrong while loading items.',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  );
+                }
 
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
-          }
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(
+                    child: CircularProgressIndicator(),
+                  );
+                }
 
-          final items = snapshot.data ?? [];
+                final searchText = _searchController.text.trim().toLowerCase();
+                final items = (snapshot.data ?? []).where((item) {
+                  return item.name.toLowerCase().contains(searchText);
+                }).toList();
 
-          if (items.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                  'No items yet. Add your first inventory item.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            );
-          }
+                if (items.isEmpty) {
+                  return const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text(
+                        'No items found.',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  );
+                }
 
-          return ListView.builder(
-            itemCount: items.length,
-            itemBuilder: (context, index) {
-              final item = items[index];
+                return ListView.builder(
+                  itemCount: items.length,
+                  itemBuilder: (context, index) {
+                    final item = items[index];
+                    final isLowStock = item.quantity <= _lowStockThreshold;
 
-              return Card(
-                margin: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                child: ListTile(
-                  title: Text(item.name),
-                  subtitle: Text(
-                    'Qty: ${item.quantity}   Price: \$${item.price.toStringAsFixed(2)}',
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.edit),
-                        onPressed: () => _showItemForm(
-                          context,
-                          itemService,
-                          existingItem: item,
+                    return Card(
+                      color: isLowStock
+                          ? Colors.orange.withValues(alpha: 0.15)
+                          : null,
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      child: ListTile(
+                        title: Text(item.name),
+                        subtitle: Text(
+                          'Qty: ${item.quantity}   Price: \$${item.price.toStringAsFixed(2)}',
+                        ),
+                        leading: isLowStock
+                            ? const Icon(
+                          Icons.warning_amber_rounded,
+                          color: Colors.orange,
+                        )
+                            : null,
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.edit),
+                              onPressed: () => _showItemForm(
+                                context,
+                                itemService,
+                                existingItem: item,
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete),
+                              onPressed: () => _deleteItem(
+                                context,
+                                itemService,
+                                item.id!,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.delete),
-                        onPressed: () => _deleteItem(
-                          context,
-                          itemService,
-                          item.id!,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          );
-        },
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showItemForm(context, itemService),
